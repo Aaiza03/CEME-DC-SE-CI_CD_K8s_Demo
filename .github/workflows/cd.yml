@@ -58,7 +58,7 @@ jobs:
 
       # Step 3: Package the public static HTML/CSS/JS files into an artifact for GitHub Pages
       - name: "Stage 0 - Step 3: Package Web App for GitHub Pages"
-        uses: actions/upload-pages-artifact@v6
+        uses: actions/upload-pages-artifact@v5
         with:
           path: public
 
