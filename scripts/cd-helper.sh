@@ -197,41 +197,11 @@ EOF
 EOF
     echo "✅ Permanent deployment summary recorded"
     ;;
-    
+
   keep-alive)
     DASH_PATH="/api/v1/namespaces/kubernetes-dashboard/services/https:kubernetes-dashboard:/proxy/#/workloads?namespace=ci-cd-demo"
     DURATION="${DEMO_DURATION:-15}"
     rm -f /tmp/stop-demo
-
-    # Start Cloudflare tunnels inside this keep-alive step.
-    # This keeps their processes alive for the duration of the demo.
-
-    if [ ! -x /tmp/cloudflared ]; then
-      run_quiet curl -fL -s https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /tmp/cloudflared
-      chmod +x /tmp/cloudflared
-    fi
-
-    DOCKER_URL=""
-    PORTAINER_URL=""
-    K8S_URL=""
-    DASH_URL=""
-
-    start_tunnel 3000 /tmp/t_docker.log DOCKER_URL || true
-    sleep 2
-    start_tunnel 9000 /tmp/t_portainer.log PORTAINER_URL || true
-    sleep 2
-    start_tunnel 8080 /tmp/t_k8s.log K8S_URL || true
-    sleep 2
-    start_tunnel 46723 /tmp/t_dash.log DASH_URL || true
-
-    echo "DOCKER_URL=$DOCKER_URL" >> "$GITHUB_ENV"
-    echo "PORTAINER_URL=$PORTAINER_URL" >> "$GITHUB_ENV"
-    echo "K8S_URL=$K8S_URL" >> "$GITHUB_ENV"
-    echo "DASH_URL=$DASH_URL" >> "$GITHUB_ENV"
-
-    echo "Cloudflare tunnels started inside keep-alive step."
-    echo "Docker: $DOCKER_URL"
-    echo "Kubernetes: $K8S_URL"
 
     echo "======================================================="
     echo "🌐 LIVE DEMO ENDPOINTS (active while this step runs)"
@@ -254,18 +224,18 @@ EOF
 
     if [ "$DURATION" -gt 0 ]; then
       END_TIME=$(( $(date +%s) + DURATION * 60 ))
-      echo "⏱️ Active for up to ${DURATION} min."
+      echo "⏱️ Active for up to ${DURATION} min. Type 'stop-demo' in the Live Web Terminal (or click 'Cancel workflow') to end early."
       TICK=0
       while [ "$(date +%s)" -lt "$END_TIME" ] && [ ! -f /tmp/stop-demo ]; do
         if [ "$TICK" -gt 0 ] && [ $(( TICK % 60 )) -eq 0 ]; then
           REMAINING=$(( (END_TIME - $(date +%s)) / 60 ))
-          echo "[$(date +'%H:%M:%S')] 🟢 Active (~${REMAINING} min remaining)"
+          echo "[$(date +'%H:%M:%S')] 🟢 Active (~${REMAINING} min remaining; type 'stop-demo' to end early)"
         fi
         sleep 5
         TICK=$(( TICK + 1 ))
       done
       if [ -f /tmp/stop-demo ]; then
-        echo "🛑 Stop signal received. Ending demo cleanly!"
+        echo "🛑 Stop signal received via 'stop-demo'. Ending demo cleanly!"
       fi
     fi
     ;;
