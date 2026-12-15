@@ -96,7 +96,7 @@ case "$cmd" in
     run_quiet kind load docker-image "ghcr.io/${REPO}:latest" --name ci-cd-demo-cluster
     run_quiet kubectl apply -f k8s/namespace.yaml
     log=$(mktemp)
-    if ! sed "s|image: ghcr\.io/.*|image: ghcr.io/${REPO}:latest|" k8s/deployment.yaml | kubectl apply -f - > "$log" 2>&1; then
+    if ! sed "s|image: ghcr\\.io/.*|image: ghcr.io/${REPO}:latest|" k8s/deployment.yaml | kubectl apply -f - > "$log" 2>&1; then
       cat "$log"; rm -f "$log"; exit 1
     fi
     rm -f "$log"
@@ -127,6 +127,10 @@ case "$cmd" in
     run_quiet curl -fL -s https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /tmp/cloudflared
     chmod +x /tmp/cloudflared
 
+    DOCKER_URL="${DOCKER_URL:-}"
+    PORTAINER_URL="${PORTAINER_URL:-}"
+    K8S_URL="${K8S_URL:-}"
+    DASH_URL="${DASH_URL:-}"
     start_tunnel 3000 /tmp/t_docker.log DOCKER_URL || true
     sleep 2
     start_tunnel 9000 /tmp/t_portainer.log PORTAINER_URL || true
@@ -157,6 +161,7 @@ case "$cmd" in
     ;;
 
   terminal-up)
+    TERMINAL_URL="${TERMINAL_URL:-}"
     sudo tee /usr/local/bin/stop-demo > /dev/null <<'EOF'
 #!/usr/bin/env bash
 touch /tmp/stop-demo
